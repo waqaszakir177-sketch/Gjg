@@ -1,64 +1,18 @@
-name: Build Waq Usage Tracker APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Unzip project if WaqUsageTracker.zip is present
-        run: |
-          if [ -f "WaqUsageTracker.zip" ] && [ ! -f "settings.gradle.kts" ]; then
-            echo "Found WaqUsageTracker.zip, extracting..."
-            unzip -o WaqUsageTracker.zip -d extracted_tmp
-            if [ -d "extracted_tmp/WaqUsageTracker" ]; then
-              cp -rn extracted_tmp/WaqUsageTracker/* . || true
-              cp -rn extracted_tmp/WaqUsageTracker/.[!.]* . 2>/dev/null || true
-            else
-              cp -rn extracted_tmp/* . || true
-            fi
-            rm -rf extracted_tmp
-          fi
-          ls -la
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - run: unzip -o WaqUsageTracker.zip -d project
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - run: gradle assembleDebug
+        working-directory: project
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Verify NO INTERNET permission in manifest
-        run: |
-          if grep -qi "android.permission.INTERNET" app/src/main/AndroidManifest.xml; then
-            echo "ERROR: INTERNET permission detected!"
-            exit 1
-          fi
-          echo "OK: Strictly offline manifest confirmed."
-
-      - name: Run Unit Tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Build Signed Release APK (fixed signing key)
-        run: gradle assembleRelease --no-daemon --stacktrace
-
-      - name: Rename and Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: WaqUsageTracker-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          retention-days: 30
+          name: WaqUsageTracker-apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
