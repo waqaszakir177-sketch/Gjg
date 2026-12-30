@@ -7,12 +7,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: unzip -o WaqUsageTracker.zip -d project
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
-      - run: gradle assembleDebug
-        working-directory: project
+        with:
+          gradle-version: "8.9"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - run: gradle assembleRelease --no-daemon --stacktrace
+        working-directory: project/WaqUsageTracker
       - uses: actions/upload-artifact@v4
         with:
           name: WaqUsageTracker-apk
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: project/WaqUsageTracker/app/build/outputs/apk/release/app-release.apk
